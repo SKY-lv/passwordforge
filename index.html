@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PasswordForge - 密码生成器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f0f1a;color:#e0e0e0;min-height:100vh;}
+.hero{text-align:center;padding:50px 20px;background:linear-gradient(135deg,#1a1a2e,#16213e);border-bottom:1px solid #2d2d44;}
+.hero h1{font-size:2.2em;color:#fff;margin-bottom:8px;}
+.hero h1 span{color:#f59e0b;}
+.hero p{color:#888;}
+.container{max-width:700px;margin:0 auto;padding:24px;}
+.panel{background:#1e1e2e;border:1px solid #2d2d44;border-radius:12px;padding:24px;margin-bottom:16px;}
+.panel h2{color:#fff;font-size:1.1em;margin-bottom:14px;border-left:3px solid #f59e0b;padding-left:10px;}
+.password-display{background:#0f0f1a;border:1px solid #2d2d44;border-radius:8px;padding:16px;font-size:1.4em;font-family:'Courier New',monospace;color:#10b981;word-break:break-all;text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;border-radius:8px;}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.btn{padding:10px 18px;border:none;border-radius:8px;cursor:pointer;font-size:0.9em;font-weight:500;}
+.btn-primary{background:#f59e0b;color:#000;}.btn-primary:hover{background:#d97706;}
+.btn-secondary{background:#2d2d44;color:#ccc;}.btn-secondary:hover{background:#3d3d5c;}
+label{display:flex;align-items:center;gap:8px;font-size:0.9em;color:#ccc;margin:6px 0;cursor:pointer;}
+input[type=range]{width:100%;accent-color:#f59e0b;}
+input[type=checkbox]{accent-color:#f59e0b;width:16px;height:16px;}
+.length-row{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.length-num{color:#f59e0b;font-weight:bold;font-size:1.1em;min-width:30px;text-align:center;}
+.strength-bar{display:flex;gap:4px;margin:10px 0;}
+.strength-segment{flex:1;height:6px;border-radius:3px;background:#2d2d44;transition:background 0.3s;}
+.strength-segment.active.weak{background:#ef4444;}
+.strength-segment.active.fair{background:#f59e0b;}
+.strength-segment.active.good{background:#22c55e;}
+.strength-segment.active.strong{background:#10b981;}
+.strength-label{font-size:0.85em;text-align:center;margin-bottom:10px;}
+.strength-label.weak{color:#ef4444;}
+.strength-label.fair{color:#f59e0b;}
+.strength-label.good{color:#22c55e;}
+.strength-label.strong{color:#10b981;}
+.features{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.feature-item{display:flex;align-items:center;gap:6px;font-size:0.88em;color:#888;}
+.feature-item .icon{font-size:1.1em;}
+.history-item{display:flex;justify-content:space-between;align-items:center;background:#16213e;border:1px solid #2d2d44;border-radius:6px;padding:8px 12px;margin:4px 0;font-family:'Courier New',monospace;font-size:0.88em;}
+.history-item span:first-child{color:#10b981;word-break:break-all;flex:1;}
+.history-item .copy-btn{color:#f59e0b;cursor:pointer;padding:4px 8px;background:none;border:1px solid #f59e0b;border-radius:4px;font-size:0.8em;}
+.history-item .copy-btn:hover{background:#f59e0b;color:#000;}
+.copy-all{text-align:center;margin-top:8px;}
+footer{text-align:center;padding:30px;color:#555;font-size:0.8em;}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Password<span>Forge</span></h1>
+  <p>免费密码生成器 · 强密码 · 本地计算 · 隐私安全</p>
+</div>
+
+<div class="container">
+  
+  <div class="panel">
+    <h2>🔑 生成的密码</h2>
+    <div class="password-display" id="pwd-display" onclick="this.style.userSelect='text'">点击「生成」创建密码</div>
+    <div class="strength-bar" id="strength-bar">
+      <div class="strength-segment" id="seg1"></div>
+      <div class="strength-segment" id="seg2"></div>
+      <div class="strength-segment" id="seg3"></div>
+      <div class="strength-segment" id="seg4"></div>
+    </div>
+    <div class="strength-label" id="strength-label">强度: -</div>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="generate()">🎲 生成密码</button>
+      <button class="btn btn-secondary" onclick="copyPwd()">📋 复制</button>
+      <button class="btn btn-secondary" onclick="savePwd()">💾 记录</button>
+    </div>
+  </div>
+  
+  <div class="panel">
+    <h2>⚙️ 生成选项</h2>
+    <div class="length-row">
+      <span style="font-size:0.85em;color:#888">长度:</span>
+      <input type="range" id="len-range" min="8" max="64" value="20" oninput="document.getElementById('len-num').textContent=this.value">
+      <span class="length-num" id="len-num">20</span>
+    </div>
+    <label><input type="checkbox" id="opt-upper" checked onchange="generate()"> A-Z 大写字母</label>
+    <label><input type="checkbox" id="opt-lower" checked onchange="generate()"> a-z 小写字母</label>
+    <label><input type="checkbox" id="opt-number" checked onchange="generate()"> 0-9 数字</label>
+    <label><input type="checkbox" id="opt-symbol" checked onchange="generate()"> !@#$%^&* 符号</label>
+    <label><input type="checkbox" id="opt-ambiguous" onchange="generate()"> 排除易混淆字符 (0O1lI)</label>
+  </div>
+  
+  <div class="panel">
+    <h2>✨ 快速生成</h2>
+    <div class="features">
+      <div class="feature-item" onclick="quickGen(16,'all')"><span class="icon">🛡️</span> 16位 标准</div>
+      <div class="feature-item" onclick="quickGen(20,'all')"><span class="icon">🔐</span> 20位 增强</div>
+      <div class="feature-item" onclick="quickGen(32,'all')"><span class="icon">🏦</span> 32位 银行级</div>
+      <div class="feature-item" onclick="quickGen(64,'all')"><span class="icon">💎</span> 64位 极限</div>
+      <div class="feature-item" onclick="quickGen(12,'pin')"><span class="icon">🔢</span> 12位 纯数字PIN</div>
+      <div class="feature-item" onclick="quickGen(8,'phrase')"><span class="icon">📝</span> 8位 助记词</div>
+    </div>
+  </div>
+  
+  <div class="panel" id="history-panel" style="display:none">
+    <h2>📜 记录历史</h2>
+    <div id="history-list"></div>
+    <div class="copy-all">
+      <button class="btn btn-secondary btn-sm" onclick="clearHistory()">🗑 清空记录</button>
+    </div>
+  </div>
+  
+  <div class="panel">
+    <h2>🔍 密码安全检测</h2>
+    <input type="text" id="check-input" placeholder="输入密码检测强度..." style="font-family:'Courier New',monospace" oninput="checkPwd(this.value)">
+    <div class="strength-bar" id="check-bar">
+      <div class="strength-segment" id="cs1"></div>
+      <div class="strength-segment" id="cs2"></div>
+      <div class="strength-segment" id="cs3"></div>
+      <div class="strength-segment" id="cs4"></div>
+    </div>
+    <div class="strength-label" id="check-label">输入密码查看强度</div>
+    <div id="check-details" style="margin-top:8px;font-size:0.85em;color:#888"></div>
+  </div>
+
+</div>
+
+<footer>本地计算 · 不上传任何数据 · 100%免费</footer>
+
+<script>
+let currentPwd = '';
+let history = [];
+
+function generate() {
+  const len = parseInt(document.getElementById('len-range').value);
+  const upper = document.getElementById('opt-upper').checked;
+  const lower = document.getElementById('opt-lower').checked;
+  const number = document.getElementById('opt-number').checked;
+  const symbol = document.getElementById('opt-symbol').checked;
+  const amb = document.getElementById('opt-ambiguous').checked;
+  
+  let chars = '';
+  if (upper) chars += amb ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if (lower) chars += amb ? 'abcdefghjkmnpqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz';
+  if (number) chars += amb ? '23456789' : '0123456789';
+  if (symbol) chars += '!@#$%^&*+-=?';
+  
+  if (!chars) { alert('请至少选择一种字符类型'); return; }
+  
+  let pwd = '';
+  const arr = new Uint32Array(len);
+  crypto.getRandomValues(arr);
+  for (let i = 0; i < len; i++) {
+    pwd += chars[arr[i] % chars.length];
+  }
+  
+  currentPwd = pwd;
+  document.getElementById('pwd-display').textContent = pwd;
+  updateStrength(pwd, 'strength-bar', 'strength-label');
+}
+
+function quickGen(len, type) {
+  if (type === 'pin') {
+    const arr = new Uint32Array(len);
+    crypto.getRandomValues(arr);
+    currentPwd = Array.from(arr).map(n => n%10).join('');
+  } else if (type === 'phrase') {
+    const words = ['apple','book','cake','door','eagle','fire','gold','hope','iron','jazz','king','lamp','moon','nest','oak','park','rain','snow','tree','unit','vase','wind','xray','yoga','zero'];
+    const arr = new Uint32Array(3);
+    crypto.getRandomValues(arr);
+    const nums = new Uint32Array(2);
+    crypto.getRandomValues(nums);
+    currentPwd = words[arr[0]%words.length] + nums[0]%90+10 + words[arr[1]%words.length] + nums[1]%9+1 + words[arr[2]%words.length];
+  } else {
+    const upper='ABCDEFGHJKMNPQRSTUVWXYZ', lower='abcdefghjkmnpqrstuvwxyz', number='23456789', symbol='!@#$%^&*+-=?';
+    let chars = upper+lower+number+symbol;
+    const len2 = len;
+    const arr = new Uint32Array(len2);
+    crypto.getRandomValues(arr);
+    currentPwd = '';
+    for (let i=0;i<len2;i++) currentPwd+=chars[arr[i]%chars.length];
+  }
+  document.getElementById('pwd-display').textContent = currentPwd;
+  updateStrength(currentPwd, 'strength-bar', 'strength-label');
+}
+
+function updateStrength(pwd, barId, labelId) {
+  let score = 0;
+  if (pwd.length >= 8) score++;
+  if (pwd.length >= 16) score++;
+  if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
+  if (/[0-9]/.test(pwd)) score++;
+  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  const labels = ['','弱','一般','强','很强'];
+  const levels = ['', 'weak','fair','good','strong'];
+  
+  for (let i=1; i<=4; i++) {
+    const seg = document.getElementById(barId === 'strength-bar' ? `seg${i}` : `cs${i}`);
+    seg.className = 'strength-segment' + (i <= score ? ` active ${levels[score]}` : '');
+  }
+  const label = document.getElementById(labelId);
+  label.textContent = score > 0 ? `强度: ${labels[score]}` : '强度: -';
+  label.className = 'strength-label ' + (score > 0 ? levels[score] : '');
+}
+
+function checkPwd(pwd) {
+  if (!pwd) {
+    for (let i=1;i<=4;i++) document.getElementById('cs'+i).className='strength-segment';
+    document.getElementById('check-label').textContent='输入密码查看强度';
+    document.getElementById('check-label').className='strength-label';
+    document.getElementById('check-details').innerHTML='';
+    return;
+  }
+  updateStrength(pwd, 'check-bar', 'check-label');
+  const details = [];
+  if (pwd.length >= 12) details.push('✅ 长度足够');
+  else details.push('❌ 长度不足（建议12位以上）');
+  if (/[A-Z]/.test(pwd)) details.push('✅ 包含大写字母');
+  if (/[a-z]/.test(pwd)) details.push('✅ 包含小写字母');
+  if (/[0-9]/.test(pwd)) details.push('✅ 包含数字');
+  if (/[^A-Za-z0-9]/.test(pwd)) details.push('✅ 包含特殊字符');
+  document.getElementById('check-details').innerHTML = details.join('<br>');
+}
+
+function copyPwd() {
+  if (!currentPwd) return;
+  navigator.clipboard.writeText(currentPwd).then(() => {
+    const d = document.getElementById('pwd-display');
+    d.style.color = '#f59e0b';
+    setTimeout(() => d.style.color = '#10b981', 500);
+  });
+}
+
+function savePwd() {
+  if (!currentPwd) return;
+  const time = new Date().toLocaleString('zh-CN', {hour12:false});
+  history.unshift({pwd: currentPwd, time});
+  if (history.length > 10) history.pop();
+  document.getElementById('history-panel').style.display = 'block';
+  renderHistory();
+}
+
+function renderHistory() {
+  document.getElementById('history-list').innerHTML = history.map((h,i) =>
+    `<div class="history-item">
+      <span>${h.pwd}</span>
+      <span style="font-size:0.75em;color:#555;min-width:130px;text-align:right">${h.time}</span>
+      <span class="copy-btn" onclick="navigator.clipboard.writeText('${h.pwd}')">复制</span>
+    </div>`
+  ).join('');
+}
+
+function clearHistory() {
+  history = [];
+  document.getElementById('history-panel').style.display = 'none';
+}
+
+// Generate on load
+generate();
+</script>
+</body>
+</html>
